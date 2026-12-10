@@ -1,0 +1,2840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>硬貨の学習アプリ</title>
+<style>
+  :root {
+    --bg-page: #f5f7f9;
+    --bg-card: #ffffff;
+    --bg-subtle: #edf1f5;
+    --text-main: #1a202c;
+    --text-muted: #4a5568;
+    --border-color: #cbd5e0;
+    --border-strong: #718096;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-text: #ffffff;
+    --tray-border: #2563eb;
+    --wallet-bg: #f1efea;
+    --wallet-border: #94a3b8;
+    --success-bg: #ecfdf5;
+    --success-border: #059669;
+    --success-text: #065f46;
+    --error-bg: #fef2f2;
+    --error-border: #dc2626;
+    --error-text: #991b1b;
+    --focus-ring: #2563eb;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  button {
+    cursor: pointer;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: var(--radius-md);
+    border: 2px solid transparent;
+    font-weight: 700;
+    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+    touch-action: manipulation;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @keyframes coinPopIn {
+    0% {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .coin-change-anim {
+    animation: coinPopIn 0.22s ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  /* Header */
+  .app-header {
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .app-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-nav {
+    background-color: var(--bg-subtle);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    min-height: 44px;
+  }
+
+  .btn-nav:hover {
+    background-color: #e2e8f0;
+  }
+
+  .btn-nav[aria-current="page"] {
+    background-color: var(--primary);
+    color: var(--primary-text);
+    border-color: var(--primary);
+  }
+
+  /* Main Container */
+  .main-container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 10px 14px;
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  /* Card */
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    margin: 0 0 10px 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  /* Setup Screen */
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media (min-width: 768px) {
+    .setup-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .setup-grid .span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .option-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option-label {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-main);
+  }
+
+  .choice-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    flex: 1 1 120px;
+    background-color: var(--bg-card);
+    color: var(--text-main);
+    border: 2px solid var(--border-color);
+    padding: 10px 12px;
+    text-align: center;
+    min-height: 52px;
+  }
+
+  .choice-btn.col-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .choice-sub {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background-color: #eff6ff;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .choice-btn[aria-pressed="true"] .choice-sub {
+    color: var(--primary);
+  }
+
+  .btn-primary {
+    background-color: var(--primary);
+    color: var(--primary-text);
+    padding: 12px 24px;
+    font-size: 1.1rem;
+    min-height: 54px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    background-color: var(--bg-subtle);
+    color: var(--text-main);
+    border: 2px solid var(--border-strong);
+    padding: 10px 16px;
+    min-height: 50px;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: #e2e8f0;
+  }
+
+  .btn-success-next {
+    background-color: var(--success-border);
+    color: #ffffff;
+    border-color: var(--success-border);
+    padding: 12px 24px;
+    font-size: 1.1rem;
+    min-height: 54px;
+  }
+
+  .btn-success-next:hover:not(:disabled) {
+    background-color: #047857;
+  }
+
+  /* Compact Study Bar */
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 6px 14px;
+    margin-bottom: 10px;
+  }
+
+  .progress-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.96rem;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .badge-adaptive {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e40af;
+  }
+
+  .badge-rule-change {
+    background-color: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+  }
+
+  /* Compact Target Amount Bar inside Tray Card */
+  .tray-target-banner {
+    background-color: #eff6ff;
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-md);
+    padding: 8px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .zone-card.tray-correct .tray-target-banner {
+    background-color: #ffffff;
+    border-color: var(--success-border);
+  }
+
+  .zone-card.tray-error .tray-target-banner {
+    background-color: #ffffff;
+    border-color: var(--error-border);
+  }
+
+  .tray-target-text-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .target-label {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  .prompt-instruction {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .target-value {
+    font-size: 2.05rem;
+    font-weight: 900;
+    color: var(--text-main);
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  /* おつり受け取り時の2段レイアウト（上：薄く残す支払ったお金 / 下：くっきり表示するおつり） */
+  .change-split-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .paid-history-box {
+    background-color: rgba(255, 255, 255, 0.55);
+    border: 1.5px dashed #94a3b8;
+    border-radius: var(--radius-md);
+    padding: 6px 10px;
+  }
+
+  .paid-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .paid-history-coins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    opacity: 0.52;
+  }
+
+  .coin-paid-faint {
+    background-color: #ffffff;
+    border: 1.5px solid #94a3b8;
+    border-radius: 10px;
+    padding: 3px 6px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 58px;
+  }
+
+  .coin-paid-faint .coin-label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .change-receive-box {
+    background-color: #ffffff;
+    border: 2.5px solid var(--success-border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.12);
+  }
+
+  .change-receive-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.94rem;
+    font-weight: 900;
+    color: var(--success-text);
+    margin-bottom: 6px;
+  }
+
+  .change-receive-coins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Workspace: Tray & Wallet side-by-side on iPad landscape */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 768px) {
+    .workspace-grid {
+      grid-template-columns: 1fr 1.08fr;
+    }
+  }
+
+  .zone-card {
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 340px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  /* トレイとお財布の背景色・枠線の明確な差別化 */
+  .tray-zone {
+    background-color: #ffffff;
+    border: 3px solid var(--tray-border);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+  }
+
+  .wallet-zone {
+    background-color: var(--wallet-bg);
+    border: 2px solid var(--wallet-border);
+  }
+
+  /* Tray Feedback States */
+  .zone-card.tray-correct {
+    background-color: var(--success-bg);
+    border-color: var(--success-border);
+    border-width: 3px;
+  }
+
+  .zone-card.tray-error {
+    background-color: var(--error-bg);
+    border-color: var(--error-border);
+    border-width: 3px;
+  }
+
+  .zone-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+
+  .tray-zone .zone-header {
+    border-bottom: 1px solid #dbeafe;
+  }
+
+  .wallet-zone .zone-header {
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .zone-card.tray-correct .zone-header {
+    border-bottom-color: #a7f3d0;
+  }
+
+  .zone-card.tray-error .zone-header {
+    border-bottom-color: #fecaca;
+  }
+
+  .zone-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .zone-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .tray-zone .zone-title {
+    color: #1e3a8a;
+  }
+
+  .zone-card.tray-correct .zone-title {
+    color: var(--success-text);
+  }
+
+  .zone-card.tray-error .zone-title {
+    color: var(--error-text);
+  }
+
+  .tray-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .tray-status-badge[hidden] {
+    display: none !important;
+  }
+
+  .tray-status-badge.is-correct {
+    background-color: var(--success-border);
+    color: #ffffff;
+  }
+
+  .tray-status-badge.is-error {
+    background-color: var(--error-border);
+    color: #ffffff;
+  }
+
+  .zone-hint {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .coins-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px;
+    flex: 1;
+    min-height: 190px;
+    padding: 4px;
+  }
+
+  /* お財布の中の種類別レーン表示 */
+  .wallet-lanes-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 190px;
+    justify-content: flex-start;
+  }
+
+  .coin-lane {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid #cbd5e1;
+    border-radius: var(--radius-md);
+    padding: 6px 10px;
+  }
+
+  .lane-label-badge {
+    flex: 0 0 68px;
+    text-align: center;
+    background-color: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 8px;
+    padding: 6px 4px;
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+
+  .lane-coins-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+
+  /* 5枚ごとの視覚的な区切り（5のまとまり） */
+  .coin-btn.group-gap-after {
+    margin-right: 12px;
+  }
+
+  .empty-placeholder {
+    width: 100%;
+    min-height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-weight: 700;
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    text-align: center;
+    font-size: 0.95rem;
+    background-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* Coin Button */
+  .coin-btn {
+    background-color: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: var(--radius-md);
+    padding: 5px 6px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 72px;
+    min-height: 78px;
+    position: relative;
+  }
+
+  .wallet-zone .coin-btn {
+    min-width: 68px;
+    min-height: 74px;
+    padding: 4px 5px;
+  }
+
+  .coin-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background-color: #f0f7ff;
+  }
+
+  .coin-btn.in-tray {
+    background-color: #ffffff;
+    border-color: #60a5fa;
+  }
+
+  /* Red highlight for excess / returnable coin in tray */
+  .coin-btn.coin-excess {
+    background-color: #fee2e2;
+    border: 3px solid var(--error-border);
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18);
+  }
+
+  .coin-tag-excess {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    background-color: var(--error-border);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+    z-index: 2;
+  }
+
+  /* Returned change coin card in tray */
+  .coin-change-card {
+    background-color: #ffffff;
+    border: 3px solid var(--success-border);
+    border-radius: var(--radius-md);
+    padding: 5px 6px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 72px;
+    min-height: 76px;
+    position: relative;
+  }
+
+  .coin-tag-change {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    background-color: var(--success-border);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 999px;
+    line-height: 1.3;
+    z-index: 2;
+  }
+
+  .coin-change-card .coin-label {
+    color: var(--success-text);
+  }
+
+  /* Ghost/Faint coin hint for missing coin in tray */
+  .coin-ghost {
+    background-color: rgba(255, 255, 255, 0.75);
+    border: 2px dashed var(--error-border);
+    border-radius: var(--radius-md);
+    padding: 5px 6px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 72px;
+    min-height: 78px;
+    opacity: 0.65;
+    position: relative;
+    pointer-events: none;
+  }
+
+  .coin-tag-missing {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    background-color: #b91c1c;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+    z-index: 2;
+  }
+
+  .coin-label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.1;
+  }
+
+  .coin-btn.coin-excess .coin-label {
+    color: var(--error-text);
+  }
+
+  /* Fixed Action Bar inside Tray Footer */
+  .tray-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #dbeafe;
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .zone-card.tray-correct .tray-footer {
+    border-top-color: #a7f3d0;
+  }
+
+  .zone-card.tray-error .tray-footer {
+    border-top-color: #fecaca;
+  }
+
+  .tray-footer .btn-secondary,
+  .tray-footer .btn-primary,
+  .tray-footer .btn-success-next {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 1.02rem;
+    min-height: 52px;
+  }
+
+  /* Wallet Footer Note */
+  .wallet-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  /* Screen Reader Only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Complete Summary */
+  .summary-box {
+    text-align: center;
+    padding: 16px;
+  }
+
+  .summary-score {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--primary);
+    margin: 12px 0;
+  }
+
+  .summary-list {
+    text-align: left;
+    max-width: 680px;
+    margin: 16px auto;
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+  }
+
+  .summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 12px;
+  }
+
+  /* Custom Authoring & CSV */
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  @media (min-width: 768px) {
+    .form-row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-group label {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .field-group input, .field-group select {
+    min-height: 46px;
+    padding: 8px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: #ffffff;
+    color: var(--text-main);
+  }
+
+  .coin-count-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .coin-count-item {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--bg-page);
+  }
+
+  .coin-count-item input {
+    width: 100%;
+    text-align: center;
+    min-height: 44px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+  }
+
+  .message-box {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    margin-top: 10px;
+    font-weight: 700;
+  }
+
+  .message-box.error {
+    background-color: var(--error-bg);
+    border: 2px solid var(--error-border);
+    color: var(--error-text);
+  }
+
+  .message-box.success {
+    background-color: var(--success-bg);
+    border: 2px solid var(--success-border);
+    color: var(--success-text);
+  }
+
+  .custom-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    background-color: #ffffff;
+  }
+
+  /* Confirm Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background-color: #ffffff;
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    max-width: 420px;
+    width: 100%;
+    padding: 20px;
+  }
+
+  /* Print Worksheet Preview & Print Media */
+  .print-only-sheet {
+    display: none;
+  }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      font-size: 11pt;
+    }
+
+    .app-header,
+    .main-container,
+    .modal-overlay,
+    .no-print {
+      display: none !important;
+    }
+
+    .print-only-sheet {
+      display: block !important;
+      width: 100%;
+      background: #ffffff;
+    }
+
+    .print-header {
+      border-bottom: 2px solid #000000;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .print-header h1 {
+      font-size: 16pt;
+      margin: 0;
+    }
+
+    .print-problem {
+      border: 1.5px solid #000000;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .print-problem-title {
+      font-weight: 700;
+      font-size: 12pt;
+      margin: 0 0 8px 0;
+    }
+
+    .print-coins-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+    }
+
+    .print-coin-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      border: 1px dashed #666666;
+      padding: 4px 6px;
+      border-radius: 4px;
+      min-width: 54px;
+    }
+
+    .print-answer-box {
+      margin-top: 10px;
+      border-top: 1px solid #888888;
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header no-print">
+  <div class="app-title-group">
+    <h1 class="app-title">硬貨の学習アプリ</h1>
+  </div>
+  <nav class="nav-actions" aria-label="画面切り替え">
+    <button type="button" class="btn-nav" id="nav-setup" aria-current="page">学習設定</button>
+    <button type="button" class="btn-nav" id="nav-author">問題の登録・CSV</button>
+    <button type="button" class="btn-nav" id="btn-print-worksheet">教材を印刷（A4）</button>
+  </nav>
+</header>
+
+<main class="main-container no-print">
+
+  <!-- 1. 学習設定画面 -->
+  <section id="screen-setup" class="screen active" aria-labelledby="setup-heading">
+    <div class="card">
+      <h2 id="setup-heading" class="card-title">しはらい学習の設定</h2>
+      <p style="margin-top:0; color:var(--text-muted);">
+        指定された金額になるように、おさいふの中の硬貨を選んでトレイに置いて支払います。
+      </p>
+
+      <div class="setup-grid">
+        <div class="option-group span-2">
+          <span class="option-label" id="lbl-diff">1. 問題のむずかしさ（出題方法）</span>
+          <div class="choice-row" role="group" aria-labelledby="lbl-diff">
+            <button type="button" class="choice-btn col-btn" data-group="difficulty" data-value="adaptive" aria-pressed="true">
+              <span>おまかせ</span>
+              <span class="choice-sub">理解度に合わせる</span>
+            </button>
+            <button type="button" class="choice-btn col-btn" data-group="difficulty" data-value="easy" aria-pressed="false">
+              <span>かんたん</span>
+              <span class="choice-sub">10円・100円など</span>
+            </button>
+            <button type="button" class="choice-btn col-btn" data-group="difficulty" data-value="normal" aria-pressed="false">
+              <span>ふつう</span>
+              <span class="choice-sub">50円玉2枚など</span>
+            </button>
+            <button type="button" class="choice-btn col-btn" data-group="difficulty" data-value="hard" aria-pressed="false">
+              <span>むずかしい</span>
+              <span class="choice-sub">すべての硬貨</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label" id="lbl-payrule">2. 支払いルール</span>
+          <div class="choice-row" role="group" aria-labelledby="lbl-payrule">
+            <button type="button" class="choice-btn col-btn" data-group="payRule" data-value="exact" aria-pressed="true">
+              <span>ぴったり払う</span>
+              <span class="choice-sub">おつりなし</span>
+            </button>
+            <button type="button" class="choice-btn col-btn" data-group="payRule" data-value="change" aria-pressed="false">
+              <span>おつりあり（多めに出す）</span>
+              <span class="choice-sub">おつりの硬貨を受け取る</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label" id="lbl-count">3. 1回の問題数</span>
+          <div class="choice-row" role="group" aria-labelledby="lbl-count">
+            <button type="button" class="choice-btn" data-group="count" data-value="5" aria-pressed="false">5問</button>
+            <button type="button" class="choice-btn" data-group="count" data-value="10" aria-pressed="true">10問</button>
+            <button type="button" class="choice-btn" data-group="count" data-value="15" aria-pressed="false">15問</button>
+            <button type="button" class="choice-btn" data-group="count" data-value="20" aria-pressed="false">20問</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <div style="font-size: 0.92rem; color: var(--text-muted);">
+          登録済みの自作問題：<strong id="custom-count-display">0</strong>問
+          <label style="margin-left: 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" id="chk-use-custom" style="width:20px; height:20px;">
+            <span>登録問題を含める</span>
+          </label>
+        </div>
+        <button type="button" class="btn-primary" id="btn-start-session">学習をはじめる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 学習実行画面（1画面完結レイアウト） -->
+  <section id="screen-study" class="screen" aria-labelledby="study-heading">
+    <div class="status-bar">
+      <div class="progress-info">
+        <span id="study-progress">第 1 問 / 全 10 問</span>
+        <span class="badge" id="study-diff-badge">おまかせ</span>
+        <span class="badge" id="study-rule-badge">ぴったり払う</span>
+        <span class="badge badge-adaptive" id="study-level-badge">ステップ 1 / 5</span>
+      </div>
+      <button type="button" class="btn-nav" id="btn-quit-session" style="min-height:40px; padding:4px 12px;">設定にもどる</button>
+    </div>
+
+    <div class="workspace-grid">
+      <!-- 左：しはらいトレイ（白背景＋青枠で「支払う舞台」を強調） -->
+      <div class="zone-card tray-zone" id="tray-card">
+        <div class="zone-header">
+          <div class="zone-title-wrap">
+            <h3 class="zone-title" id="tray-zone-title">しはらいトレイ（出すお金）</h3>
+            <span id="tray-status-badge" class="tray-status-badge" hidden></span>
+          </div>
+          <span class="zone-hint" id="tray-zone-hint">タップでおさいふにもどす</span>
+        </div>
+
+        <!-- しはらう金額をトレイ直上に配置 -->
+        <div class="tray-target-banner" aria-live="polite">
+          <div class="tray-target-text-group">
+            <span class="target-label">しはらう金額</span>
+            <h2 id="study-heading" class="prompt-instruction">おさいふの硬貨をタップして出しましょう</h2>
+          </div>
+          <span class="target-value" id="target-amount-display">100円</span>
+        </div>
+
+        <div class="coins-area" id="tray-coins-area" role="region" aria-label="しはらいトレイの硬貨">
+          <div class="empty-placeholder">ここに出す硬貨がならびます</div>
+        </div>
+
+        <!-- スクリーンリーダー用の判定通知 -->
+        <div id="sr-feedback-live" class="sr-only" aria-live="polite"></div>
+
+        <!-- 固定位置アクションボタン -->
+        <div class="tray-footer">
+          <button type="button" class="btn-secondary" id="btn-reset-coins">さいしょにもどす</button>
+          <button type="button" class="btn-primary" id="btn-primary-action">こたえあわせ</button>
+        </div>
+      </div>
+
+      <!-- 右：おさいふ（ウォームグレー背景＋種類別レーン配置） -->
+      <div class="zone-card wallet-zone">
+        <div class="zone-header">
+          <h3 class="zone-title">おさいふの中</h3>
+          <span class="zone-hint">タップしてトレイに出す</span>
+        </div>
+
+        <div class="wallet-lanes-area" id="wallet-coins-area" role="region" aria-label="おさいふの中の硬貨"></div>
+
+        <div class="wallet-footer">
+          <span id="wallet-footer-note">必要な硬貨を選んでください</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 活動完了画面 -->
+  <section id="screen-complete" class="screen" aria-labelledby="complete-heading">
+    <div class="card summary-box">
+      <h2 id="complete-heading" class="card-title" style="font-size: 1.4rem;">学習おわり</h2>
+      <p style="margin:0; color:var(--text-muted);">すべての問題に取り組みました。</p>
+      <div class="summary-score" id="final-score-text">10問中 10問 せいかい</div>
+      <p id="final-level-note" style="margin:4px 0 0 0; font-size:0.95rem; color:var(--text-muted);"></p>
+
+      <div class="summary-list" id="summary-list"></div>
+
+      <div style="margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+        <button type="button" class="btn-primary" id="btn-restart-same">もういちど取り組む</button>
+        <button type="button" class="btn-secondary" id="btn-back-setup">設定画面にもどる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 自作問題の登録・CSV入出力画面 -->
+  <section id="screen-author" class="screen" aria-labelledby="author-heading">
+    <div class="card">
+      <h2 id="author-heading" class="card-title">教材・問題の登録（ブラウザ内の一時保存）</h2>
+      <p style="margin-top:0; font-size:0.95rem; color:var(--text-muted);">
+        ※個人情報（氏名やIDなど）は入力しないでください。登録した問題はアプリを閉じると消去されます。
+      </p>
+
+      <div class="form-row">
+        <div class="field-group">
+          <label for="inp-diff">むずかしさ区分</label>
+          <select id="inp-diff">
+            <option value="easy">かんたん</option>
+            <option value="normal" selected>ふつう</option>
+            <option value="hard">むずかしい</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="inp-target">しはらう目標金額（円）</label>
+          <input type="number" id="inp-target" min="1" max="9999" step="1" placeholder="例：150">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>おさいふに入れる硬貨の枚数（各0〜10枚、合計1〜20枚）</label>
+        <div class="coin-count-grid">
+          <div class="coin-count-item"><span>500円玉</span><input type="number" id="cnt-500" min="0" max="10" value="0"></div>
+          <div class="coin-count-item"><span>100円玉</span><input type="number" id="cnt-100" min="0" max="10" value="1"></div>
+          <div class="coin-count-item"><span>50円玉</span><input type="number" id="cnt-50" min="0" max="10" value="2"></div>
+          <div class="coin-count-item"><span>10円玉</span><input type="number" id="cnt-10" min="0" max="10" value="3"></div>
+          <div class="coin-count-item"><span>5円玉</span><input type="number" id="cnt-5" min="0" max="10" value="0"></div>
+          <div class="coin-count-item"><span>1円玉</span><input type="number" id="cnt-1" min="0" max="10" value="0"></div>
+        </div>
+      </div>
+
+      <div id="author-feedback" role="status" aria-live="polite"></div>
+
+      <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;">
+        <button type="button" class="btn-primary" id="btn-add-problem">この問題を追加する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">CSVファイルでの読み込み・書き出し</h3>
+      <p style="margin-top:0; font-size:0.9rem; color:var(--text-muted);">
+        列形式：<code>difficulty,target,c500,c100,c50,c10,c5,c1</code>（UTF-8 / Shift_JIS対応、最大100件、1MB以下）
+      </p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <label class="btn-secondary" style="display:inline-flex; align-items:center; justify-content:center; cursor:pointer;">
+          <span>CSVファイルを選ぶ</span>
+          <input type="file" id="inp-csv-file" accept=".csv,text/csv" style="display:none;">
+        </label>
+        <button type="button" class="btn-secondary" id="btn-export-csv">問題データをCSVで書き出す</button>
+      </div>
+      <div id="csv-feedback" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 class="card-title" style="margin:0;">登録済みの自作問題一覧</h3>
+        <button type="button" class="btn-nav" id="btn-clear-custom">すべて消去</button>
+      </div>
+      <div id="custom-problems-list">
+        <p style="color:var(--text-muted); margin:0;">現在登録されている自作問題はありません。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- カスタム確認ダイアログ -->
+<div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box">
+    <h3 id="modal-title" style="margin:0 0 8px 0; font-size:1.15rem;">確認</h3>
+    <p id="modal-message" style="margin:0 0 16px 0; color:var(--text-muted);"></p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" class="btn-secondary" id="btn-modal-cancel">キャンセル</button>
+      <button type="button" class="btn-primary" id="btn-modal-ok" style="min-height:46px; padding:8px 18px;">消去する</button>
+    </div>
+  </div>
+</div>
+
+<!-- A4印刷専用ワークシート領域 -->
+<section id="print-sheet" class="print-only-sheet" aria-label="印刷用ワークシート"></section>
+
+<script>
+(function() {
+  "use strict";
+
+  const COIN_DENOMS = [500, 100, 50, 10, 5, 1];
+
+  /* 銀色硬貨の誤認を防ぐためサイズ差・明暗差・穴コントラストを強化 */
+  const COIN_SPECS = {
+    500: { size: 56, fill: "#e8dc9c", stroke: "#6b5b1e", strokeWidth: 5.5, text: "#1f1a06", hole: false },
+    100: { size: 48, fill: "#cfd6de", stroke: "#334155", strokeWidth: 5.5, text: "#0f172a", hole: false },
+    50:  { size: 42, fill: "#e2e8f0", stroke: "#475569", strokeWidth: 5.0, text: "#0f172a", hole: true  },
+    10:  { size: 50, fill: "#d98a5b", stroke: "#6c2e0e", strokeWidth: 5.0, text: "#230d02", hole: false },
+    5:   { size: 44, fill: "#f0ce5d", stroke: "#715308", strokeWidth: 5.0, text: "#261b02", hole: true  },
+    1:   { size: 36, fill: "#f8fafc", stroke: "#64748b", strokeWidth: 3.5, text: "#1e293b", hole: false }
+  };
+
+  function createCoinSvg(denom, scale) {
+    const spec = COIN_SPECS[denom];
+    const px = Math.round(spec.size * (scale || 1));
+    const r = 45;
+    const holeHtml = spec.hole
+      ? `<circle cx="50" cy="52" r="13" fill="#ffffff" stroke="${spec.stroke}" stroke-width="4.5" />`
+      : "";
+    const textY = spec.hole ? "28" : "60";
+    const fontSize = spec.hole ? "23" : (denom >= 100 ? "29" : "34");
+    return `<svg width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="${r}" fill="${spec.fill}" stroke="${spec.stroke}" stroke-width="${spec.strokeWidth}" />
+      <circle cx="50" cy="50" r="${r - 6}" fill="none" stroke="${spec.stroke}" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.7" />
+      ${holeHtml}
+      <text x="50" y="${textY}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="${spec.text}" font-family="sans-serif">${denom}</text>
+    </svg>`;
+  }
+
+  function decomposeChangeToCoins(changeAmount) {
+    const coins = [];
+    let rem = changeAmount;
+    for (const d of COIN_DENOMS) {
+      while (rem >= d) {
+        coins.push(d);
+        rem -= d;
+      }
+    }
+    return coins;
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function buildWalletFromCounts(counts) {
+    const wallet = [];
+    let uid = 1;
+    COIN_DENOMS.forEach(d => {
+      const n = counts[d] || 0;
+      for (let i = 0; i < n; i++) {
+        wallet.push({ id: "c_" + (uid++), denom: d });
+      }
+    });
+    return wallet;
+  }
+
+  function canPayExact(walletDenoms, target) {
+    const dp = new Array(target + 1).fill(false);
+    dp[0] = true;
+    for (let i = 0; i < walletDenoms.length; i++) {
+      const c = walletDenoms[i];
+      for (let v = target; v >= c; v--) {
+        if (dp[v - c]) dp[v] = true;
+      }
+    }
+    return dp[target];
+  }
+
+  function findMinValidPaymentSum(walletDenoms, target) {
+    const totalSum = walletDenoms.reduce((a, b) => a + b, 0);
+    if (totalSum < target) return null;
+    const dp = new Array(totalSum + 1).fill(false);
+    dp[0] = true;
+    for (let i = 0; i < walletDenoms.length; i++) {
+      const c = walletDenoms[i];
+      for (let v = totalSum; v >= c; v--) {
+        if (dp[v - c]) dp[v] = true;
+      }
+    }
+    for (let v = target; v <= totalSum; v++) {
+      if (dp[v]) return v;
+    }
+    return null;
+  }
+
+  /* ==========================================================================
+     適応型ランダム問題ジェネレーター（レベル1〜5 / exact・change対応）
+     ========================================================================== */
+  function generateProblemByLevel(level, payRule, recentSignatures) {
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const prob = payRule === "change"
+        ? createRawChangeProblemForLevel(level)
+        : createRawExactProblemForLevel(level);
+      const sig = payRule + ":" + prob.target + ":" + COIN_DENOMS.map(d => prob.counts[d] || 0).join("-");
+      if (!recentSignatures.includes(sig) || attempt >= 20) {
+        prob.signature = sig;
+        return prob;
+      }
+    }
+    return payRule === "change"
+      ? createRawChangeProblemForLevel(level)
+      : createRawExactProblemForLevel(level);
+  }
+
+  function createRawExactProblemForLevel(level) {
+    const counts = { 500: 0, 100: 0, 50: 0, 10: 0, 5: 0, 1: 0 };
+    let target = 100;
+
+    if (level === 1) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        const n = randInt(1, 4);
+        target = n * 10;
+        counts[10] = n + randInt(1, 2);
+        counts[100] = randInt(0, 1);
+      } else if (pattern === 2) {
+        const n = randInt(1, 4);
+        target = n * 100;
+        counts[100] = n + randInt(1, 2);
+        counts[10] = randInt(1, 2);
+      } else {
+        target = pickRandom([5, 50, 500]);
+        counts[target] = 1;
+        if (target === 5) { counts[10] = 2; counts[1] = 3; }
+        if (target === 50) { counts[100] = 1; counts[10] = 3; }
+        if (target === 500) { counts[100] = 3; counts[50] = 1; }
+      }
+    } else if (level === 2) {
+      const pattern = randInt(1, 4);
+      if (pattern === 1) {
+        target = 100;
+        counts[50] = 2;
+        counts[10] = randInt(2, 4);
+        counts[100] = 0;
+      } else if (pattern === 2) {
+        target = 10;
+        counts[5] = 2;
+        counts[1] = randInt(2, 4);
+        counts[10] = 0;
+      } else if (pattern === 3) {
+        target = 500;
+        counts[100] = 5;
+        counts[50] = randInt(1, 2);
+      } else {
+        const h = randInt(1, 2);
+        const t = randInt(1, 3);
+        target = h * 100 + t * 10;
+        counts[100] = h + 1;
+        counts[10] = t + randInt(1, 2);
+      }
+    } else if (level === 3) {
+      const pattern = randInt(1, 4);
+      if (pattern === 1) {
+        target = 150;
+        counts[50] = 3;
+        counts[10] = randInt(2, 3);
+      } else if (pattern === 2) {
+        target = pickRandom([60, 70, 80]);
+        counts[50] = 1;
+        counts[10] = (target - 50) / 10 + randInt(1, 2);
+        counts[100] = 1;
+      } else if (pattern === 3) {
+        target = pickRandom([15, 16, 17, 18]);
+        counts[10] = 1;
+        counts[5] = 1;
+        counts[1] = (target - 15) + randInt(1, 2);
+      } else {
+        target = 100 + randInt(1, 4) * 10;
+        counts[50] = 2;
+        counts[10] = ((target - 100) / 10) + randInt(1, 2);
+      }
+    } else if (level === 4) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        const tens = randInt(6, 9);
+        target = 100 + tens * 10;
+        counts[100] = 1;
+        counts[50] = 1;
+        counts[10] = (tens - 5) + randInt(1, 2);
+        counts[5] = 1;
+      } else if (pattern === 2) {
+        const ones = randInt(6, 9);
+        target = 50 + ones;
+        counts[50] = 1;
+        counts[5] = 1;
+        counts[1] = (ones - 5) + randInt(1, 2);
+        counts[10] = 2;
+      } else {
+        target = 600 + randInt(1, 3) * 50;
+        counts[500] = 1;
+        counts[100] = 1;
+        counts[50] = ((target - 600) / 50) + 1;
+        counts[10] = 2;
+      }
+    } else {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        const h = randInt(2, 4);
+        const t = randInt(6, 8);
+        const o = randInt(6, 8);
+        target = h * 100 + t * 10 + o;
+        counts[100] = h + 1;
+        counts[50] = 1;
+        counts[10] = (t - 5) + 1;
+        counts[5] = 1;
+        counts[1] = (o - 5) + 1;
+      } else if (pattern === 2) {
+        const tens = randInt(7, 9);
+        const ones = randInt(6, 9);
+        target = 100 + tens * 10 + ones;
+        counts[50] = 3;
+        counts[10] = (tens - 5) + 1;
+        counts[5] = 1;
+        counts[1] = (ones - 5) + 1;
+      } else {
+        target = 500 + randInt(1, 3) * 100 + randInt(6, 9) * 10 + randInt(1, 4);
+        counts[500] = 1;
+        const remH = Math.floor((target - 500) / 100);
+        const remT = Math.floor((target % 100) / 10);
+        const remO = target % 10;
+        counts[100] = remH + 1;
+        counts[50] = 1;
+        counts[10] = (remT - 5) + 1;
+        counts[1] = remO + 2;
+      }
+    }
+
+    return {
+      level: level,
+      target: target,
+      payRule: "exact",
+      counts: counts,
+      wallet: buildWalletFromCounts(counts),
+      isCustom: false
+    };
+  }
+
+  function createRawChangeProblemForLevel(level) {
+    const counts = { 500: 0, 100: 0, 50: 0, 10: 0, 5: 0, 1: 0 };
+    let target = 80;
+
+    if (level === 1) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        target = pickRandom([60, 70, 80, 90]);
+        counts[100] = 1;
+        counts[10] = randInt(1, 2);
+      } else if (pattern === 2) {
+        target = pickRandom([30, 40]);
+        counts[50] = 1;
+        counts[10] = randInt(1, 2);
+      } else {
+        target = pickRandom([6, 7, 8, 9]);
+        counts[10] = 1;
+        counts[1] = randInt(1, 2);
+      }
+    } else if (level === 2) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        target = pickRandom([120, 130, 140]);
+        counts[100] = 2;
+        counts[10] = 1;
+      } else if (pattern === 2) {
+        target = pickRandom([160, 170, 180]);
+        counts[100] = 2;
+        counts[50] = 1;
+        counts[10] = 0;
+      } else {
+        target = pickRandom([320, 350, 410]);
+        counts[500] = 1;
+        counts[100] = randInt(1, 2);
+      }
+    } else if (level === 3) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        target = pickRandom([130, 140]);
+        counts[100] = 1;
+        counts[50] = 1;
+        counts[10] = randInt(1, 2);
+      } else if (pattern === 2) {
+        target = pickRandom([230, 240, 270, 280]);
+        counts[100] = 3;
+        counts[10] = randInt(1, 2);
+      } else {
+        target = pickRandom([65, 75, 85]);
+        counts[50] = 1;
+        counts[10] = 4;
+        counts[5] = 0;
+      }
+    } else if (level === 4) {
+      const pattern = randInt(1, 3);
+      if (pattern === 1) {
+        target = pickRandom([560, 580, 620, 640]);
+        counts[500] = 1;
+        counts[100] = 2;
+        counts[10] = 1;
+      } else if (pattern === 2) {
+        target = pickRandom([173, 184, 192]);
+        counts[100] = 2;
+        counts[50] = 1;
+        counts[10] = 2;
+        counts[1] = 0;
+      } else {
+        target = pickRandom([340, 380, 430]);
+        counts[500] = 1;
+        counts[100] = 1;
+        counts[50] = 1;
+        counts[10] = 1;
+      }
+    } else {
+      const pattern = randInt(1, 2);
+      if (pattern === 1) {
+        target = pickRandom([675, 738, 842]);
+        counts[500] = 1;
+        counts[100] = 3;
+        counts[50] = 1;
+        counts[10] = 2;
+        counts[5] = 1;
+      } else {
+        target = pickRandom([268, 374, 486]);
+        counts[100] = 4;
+        counts[50] = 2;
+        counts[10] = 1;
+        counts[1] = 2;
+      }
+    }
+
+    return {
+      level: level,
+      target: target,
+      payRule: "change",
+      counts: counts,
+      wallet: buildWalletFromCounts(counts),
+      isCustom: false
+    };
+  }
+
+  /* ==========================================================================
+     判定・視覚補助計算（exact / change 両対応）
+     ========================================================================== */
+  function evaluatePayment(trayCoins, walletCoins, target, payRule) {
+    const paid = trayCoins.reduce((acc, c) => acc + c.denom, 0);
+    const allCoins = [
+      ...trayCoins.map(c => ({ id: c.id, denom: c.denom, inTray: true })),
+      ...walletCoins.map(c => ({ id: c.id, denom: c.denom, inTray: false }))
+    ];
+    const allDenoms = allCoins.map(c => c.denom);
+
+    let idealSum = target;
+    if (payRule === "change") {
+      const minValid = findMinValidPaymentSum(allDenoms, target);
+      idealSum = minValid !== null ? minValid : target;
+    }
+
+    if (paid < target) {
+      const hint = computeReachableHint(allCoins, trayCoins, walletCoins, idealSum);
+      return {
+        status: "under",
+        excessIds: hint.returnCoinIds,
+        excessTag: "もどす",
+        missingDenoms: hint.addDenoms,
+        paidAmount: paid,
+        changeAmount: 0
+      };
+    }
+
+    if (payRule === "exact") {
+      if (paid === target) {
+        return {
+          status: "correct",
+          excessIds: new Set(),
+          excessTag: "",
+          missingDenoms: [],
+          paidAmount: paid,
+          changeAmount: 0
+        };
+      } else {
+        const excessIds = computeExcessCoinIds(trayCoins, target);
+        return {
+          status: "over",
+          excessIds: excessIds,
+          excessTag: "おおすぎ",
+          missingDenoms: [],
+          paidAmount: paid,
+          changeAmount: 0
+        };
+      }
+    }
+
+    const redundantIds = findRedundantCoinsInOverpayment(trayCoins, target);
+    if (redundantIds.size > 0) {
+      return {
+        status: "over",
+        excessIds: redundantIds,
+        excessTag: "おおすぎ",
+        missingDenoms: [],
+        paidAmount: paid,
+        changeAmount: 0
+      };
+    }
+
+    return {
+      status: "correct",
+      excessIds: new Set(),
+      excessTag: "",
+      missingDenoms: [],
+      paidAmount: paid,
+      changeAmount: paid - target
+    };
+  }
+
+  function findRedundantCoinsInOverpayment(trayCoins, target) {
+    const n = trayCoins.length;
+    if (n <= 18) {
+      let bestSum = Infinity;
+      let bestCount = Infinity;
+      let bestMask = (1 << n) - 1;
+
+      const totalMasks = 1 << n;
+      for (let mask = 1; mask < totalMasks; mask++) {
+        let sum = 0;
+        let cnt = 0;
+        for (let i = 0; i < n; i++) {
+          if (mask & (1 << i)) {
+            sum += trayCoins[i].denom;
+            cnt++;
+          }
+        }
+        if (sum >= target) {
+          if (sum < bestSum || (sum === bestSum && cnt < bestCount)) {
+            bestSum = sum;
+            bestCount = cnt;
+            bestMask = mask;
+          }
+        }
+      }
+
+      const redundant = new Set();
+      for (let i = 0; i < n; i++) {
+        if (!(bestMask & (1 << i))) {
+          redundant.add(trayCoins[i].id);
+        }
+      }
+      return redundant;
+    }
+
+    const sortedAsc = trayCoins.slice().sort((a, b) => a.denom - b.denom);
+    let currentSum = trayCoins.reduce((a, c) => a + c.denom, 0);
+    const redundant = new Set();
+    for (const c of sortedAsc) {
+      if (currentSum - c.denom >= target) {
+        currentSum -= c.denom;
+        redundant.add(c.id);
+      }
+    }
+    return redundant;
+  }
+
+  function computeExcessCoinIds(trayCoins, target) {
+    const n = trayCoins.length;
+    let bestSum = -1;
+    let bestCount = -1;
+    let bestMask = 0;
+
+    if (n <= 18) {
+      const totalMasks = 1 << n;
+      for (let mask = 0; mask < totalMasks; mask++) {
+        let sum = 0;
+        let cnt = 0;
+        for (let i = 0; i < n; i++) {
+          if (mask & (1 << i)) {
+            sum += trayCoins[i].denom;
+            cnt++;
+          }
+        }
+        if (sum <= target) {
+          if (sum > bestSum || (sum === bestSum && cnt > bestCount)) {
+            bestSum = sum;
+            bestCount = cnt;
+            bestMask = mask;
+          }
+        }
+      }
+      const excessIds = new Set();
+      for (let i = 0; i < n; i++) {
+        if (!(bestMask & (1 << i))) {
+          excessIds.add(trayCoins[i].id);
+        }
+      }
+      return excessIds;
+    }
+
+    const sorted = trayCoins.slice().sort((a, b) => b.denom - a.denom);
+    let rem = target;
+    const keep = new Set();
+    for (const c of sorted) {
+      if (c.denom <= rem) {
+        rem -= c.denom;
+        keep.add(c.id);
+      }
+    }
+    const excessIds = new Set();
+    for (const c of trayCoins) {
+      if (!keep.has(c.id)) excessIds.add(c.id);
+    }
+    return excessIds;
+  }
+
+  function computeReachableHint(allCoins, trayCoins, walletCoins, goalSum) {
+    const paid = trayCoins.reduce((acc, c) => acc + c.denom, 0);
+    const deficit = goalSum - paid;
+
+    if (deficit > 0) {
+      const sortedWallet = walletCoins.slice().sort((a, b) => b.denom - a.denom);
+      const directAdd = [];
+
+      function dfsWalletOnly(idx, rem) {
+        if (rem === 0) return true;
+        if (idx >= sortedWallet.length || rem < 0) return false;
+        for (let i = idx; i < sortedWallet.length; i++) {
+          if (sortedWallet[i].denom <= rem) {
+            directAdd.push(sortedWallet[i].denom);
+            if (dfsWalletOnly(i + 1, rem - sortedWallet[i].denom)) return true;
+            directAdd.pop();
+          }
+        }
+        return false;
+      }
+
+      if (dfsWalletOnly(0, deficit)) {
+        return {
+          returnCoinIds: new Set(),
+          addDenoms: directAdd
+        };
+      }
+    }
+
+    const totalN = allCoins.length;
+    let bestCost = Infinity;
+    let bestReturnIds = new Set();
+    let bestAddDenoms = [];
+
+    if (totalN <= 20) {
+      const totalMasks = 1 << totalN;
+      for (let mask = 0; mask < totalMasks; mask++) {
+        let sum = 0;
+        let returnCount = 0;
+        let addCount = 0;
+        for (let i = 0; i < totalN; i++) {
+          const picked = (mask & (1 << i)) !== 0;
+          if (picked) {
+            sum += allCoins[i].denom;
+            if (!allCoins[i].inTray) addCount++;
+          } else {
+            if (allCoins[i].inTray) returnCount++;
+          }
+        }
+        if (sum === goalSum) {
+          const cost = returnCount + addCount;
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestReturnIds = new Set();
+            bestAddDenoms = [];
+            for (let i = 0; i < totalN; i++) {
+              const picked = (mask & (1 << i)) !== 0;
+              if (picked && !allCoins[i].inTray) {
+                bestAddDenoms.push(allCoins[i].denom);
+              } else if (!picked && allCoins[i].inTray) {
+                bestReturnIds.add(allCoins[i].id);
+              }
+            }
+          }
+        }
+      }
+
+      if (bestCost < Infinity) {
+        bestAddDenoms.sort((a, b) => b - a);
+        return {
+          returnCoinIds: bestReturnIds,
+          addDenoms: bestAddDenoms
+        };
+      }
+    }
+
+    return {
+      returnCoinIds: new Set(trayCoins.map(c => c.id)),
+      addDenoms: []
+    };
+  }
+
+  /* ==========================================================================
+     アプリケーション状態（メモリ内のみ・永続保存なし）
+     ========================================================================== */
+  const state = {
+    difficulty: "adaptive",
+    payRule: "exact",
+    questionCount: 10,
+    useCustom: false,
+    customProblems: [],
+    adaptiveLevel: 2,
+    consecutiveClean: 0,
+    sessionProblems: [],
+    recentSignatures: [],
+    currentIndex: 0,
+    currentProblem: null,
+    trayCoins: [],
+    walletCoins: [],
+    currentMistakes: 0,
+    isSolved: false,
+    checkStatus: "none",
+    paidAmount: 0,
+    changeAmount: 0,
+    changeCoins: [],
+    excessCoinIds: new Set(),
+    excessTagLabel: "おおすぎ",
+    missingDenoms: [],
+    results: [],
+    isBusy: false,
+    confirmCallback: null
+  };
+
+  const DIFF_LABELS = {
+    adaptive: "おまかせ",
+    easy: "かんたん",
+    normal: "ふつう",
+    hard: "むずかしい"
+  };
+
+  const PAY_RULE_LABELS = {
+    exact: "ぴったり払う",
+    change: "おつりあり"
+  };
+
+  const LEVEL_NAMES = {
+    1: "ステップ 1（基本の硬貨）",
+    2: "ステップ 2（両替・区切りの支払い）",
+    3: "ステップ 3（2種類の硬貨）",
+    4: "ステップ 4（3種類の硬貨）",
+    5: "ステップ 5（すべての硬貨）"
+  };
+
+  /* ==========================================================================
+     画面切り替え・モーダル
+     ========================================================================== */
+  function showScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+    document.getElementById(screenId).classList.add("active");
+
+    document.getElementById("nav-setup").setAttribute("aria-current", screenId === "screen-setup" ? "page" : "false");
+    document.getElementById("nav-author").setAttribute("aria-current", screenId === "screen-author" ? "page" : "false");
+  }
+
+  function openConfirmModal(message, onConfirm) {
+    document.getElementById("modal-message").textContent = message;
+    state.confirmCallback = onConfirm;
+    document.getElementById("confirm-modal").classList.add("open");
+    document.getElementById("btn-modal-cancel").focus();
+  }
+
+  function closeConfirmModal() {
+    document.getElementById("confirm-modal").classList.remove("open");
+    state.confirmCallback = null;
+  }
+
+  document.getElementById("btn-modal-cancel").addEventListener("click", closeConfirmModal);
+  document.getElementById("btn-modal-ok").addEventListener("click", () => {
+    const cb = state.confirmCallback;
+    closeConfirmModal();
+    if (typeof cb === "function") cb();
+  });
+
+  /* ==========================================================================
+     設定ボタンの選択処理
+     ========================================================================== */
+  document.querySelectorAll(".choice-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const group = btn.dataset.group;
+      const val = btn.dataset.value;
+      document.querySelectorAll(`.choice-btn[data-group="${group}"]`).forEach(b => {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      if (group === "difficulty") state.difficulty = val;
+      if (group === "payRule") state.payRule = val;
+      if (group === "count") state.questionCount = parseInt(val, 10);
+    });
+  });
+
+  document.getElementById("chk-use-custom").addEventListener("change", (e) => {
+    state.useCustom = e.target.checked;
+  });
+
+  document.getElementById("nav-setup").addEventListener("click", () => showScreen("screen-setup"));
+  document.getElementById("nav-author").addEventListener("click", () => {
+    renderCustomProblemsList();
+    showScreen("screen-author");
+  });
+
+  /* ==========================================================================
+     セッション開始・問題出題
+     ========================================================================== */
+  function getInitialLevelForDifficulty(diff) {
+    if (diff === "easy") return 1;
+    if (diff === "normal") return 3;
+    if (diff === "hard") return 5;
+    return 2;
+  }
+
+  function startSession() {
+    if (state.isBusy) return;
+    state.isBusy = true;
+
+    state.adaptiveLevel = getInitialLevelForDifficulty(state.difficulty);
+    state.consecutiveClean = 0;
+    state.currentIndex = 0;
+    state.results = [];
+    state.recentSignatures = [];
+
+    let customPool = [];
+    if (state.useCustom && state.customProblems.length > 0) {
+      const filtered = state.difficulty === "adaptive"
+        ? state.customProblems
+        : state.customProblems.filter(p => p.difficulty === state.difficulty);
+      customPool = shuffleArray(filtered.length > 0 ? filtered : state.customProblems);
+    }
+    state.sessionProblems = customPool;
+
+    showScreen("screen-study");
+    loadProblem(0);
+    state.isBusy = false;
+  }
+
+  function buildNextProblem(index) {
+    if (index < state.sessionProblems.length) {
+      const base = state.sessionProblems[index];
+      return {
+        level: base.difficulty === "easy" ? 1 : (base.difficulty === "hard" ? 5 : 3),
+        target: base.target,
+        payRule: "exact",
+        counts: Object.assign({}, base.counts),
+        wallet: buildWalletFromCounts(base.counts),
+        isCustom: true
+      };
+    }
+
+    let levelToUse = state.adaptiveLevel;
+    if (state.difficulty === "easy") {
+      levelToUse = randInt(1, 2);
+    } else if (state.difficulty === "normal") {
+      levelToUse = randInt(2, 4);
+    } else if (state.difficulty === "hard") {
+      levelToUse = randInt(4, 5);
+    }
+
+    const prob = generateProblemByLevel(levelToUse, state.payRule, state.recentSignatures);
+    if (prob.signature) {
+      state.recentSignatures.push(prob.signature);
+      if (state.recentSignatures.length > 12) {
+        state.recentSignatures.shift();
+      }
+    }
+    return prob;
+  }
+
+  function clearCheckState() {
+    state.checkStatus = "none";
+    state.paidAmount = 0;
+    state.changeAmount = 0;
+    state.changeCoins = [];
+    state.excessCoinIds = new Set();
+    state.excessTagLabel = "おおすぎ";
+    state.missingDenoms = [];
+  }
+
+  function loadProblem(index) {
+    const prob = buildNextProblem(index);
+    state.currentProblem = prob;
+    state.trayCoins = [];
+    state.walletCoins = prob.wallet.map(c => ({ id: c.id, denom: c.denom }));
+    state.currentMistakes = 0;
+    state.isSolved = false;
+    clearCheckState();
+
+    document.getElementById("study-progress").textContent = `第 ${index + 1} 問 / 全 ${state.questionCount} 問`;
+    document.getElementById("study-diff-badge").textContent = DIFF_LABELS[state.difficulty];
+
+    const ruleBadge = document.getElementById("study-rule-badge");
+    ruleBadge.textContent = PAY_RULE_LABELS[prob.payRule];
+    ruleBadge.className = prob.payRule === "change" ? "badge badge-rule-change" : "badge";
+
+    document.getElementById("study-level-badge").textContent = prob.isCustom
+      ? "登録問題"
+      : LEVEL_NAMES[prob.level];
+
+    document.getElementById("study-heading").textContent = prob.payRule === "change"
+      ? "ぴったり出せないときは、多めに出しましょう"
+      : "おさいふの硬貨をタップして出しましょう";
+
+    document.getElementById("wallet-footer-note").textContent = prob.payRule === "change"
+      ? "必要なぶんだけ最小限の枚数で出しましょう"
+      : "必要な硬貨を選んでください";
+
+    document.getElementById("target-amount-display").textContent = `${prob.target}円`;
+    document.getElementById("sr-feedback-live").textContent = "";
+
+    updateActionButtons();
+    renderCoins();
+  }
+
+  function updateActionButtons() {
+    const btnPrimary = document.getElementById("btn-primary-action");
+    const btnReset = document.getElementById("btn-reset-coins");
+
+    if (state.isSolved) {
+      btnPrimary.textContent = (state.currentIndex + 1 >= state.questionCount)
+        ? "けっかをみる"
+        : "つぎのもんだいへ";
+      btnPrimary.className = "btn-success-next";
+      btnReset.disabled = true;
+    } else {
+      btnPrimary.textContent = "こたえあわせ";
+      btnPrimary.className = "btn-primary";
+      btnReset.disabled = false;
+    }
+  }
+
+  function renderCoins() {
+    const trayCard = document.getElementById("tray-card");
+    const trayTitle = document.getElementById("tray-zone-title");
+    const trayHint = document.getElementById("tray-zone-hint");
+    const trayBadge = document.getElementById("tray-status-badge");
+    const trayArea = document.getElementById("tray-coins-area");
+    const walletArea = document.getElementById("wallet-coins-area");
+
+    // 毎回リセットしてから現在の状態だけを反映（次問題への持ち越しを確実に防止）
+    trayCard.classList.remove("tray-correct", "tray-error");
+    trayBadge.hidden = true;
+    trayBadge.textContent = "";
+    trayBadge.className = "tray-status-badge";
+
+    const isChangeReceived = state.isSolved && state.checkStatus === "correct" && state.changeAmount > 0;
+
+    if (isChangeReceived) {
+      trayTitle.textContent = "しはらいトレイ（おつり）";
+      trayHint.textContent = "おつりを受け取りました";
+    } else {
+      trayTitle.textContent = "しはらいトレイ（出すお金）";
+      trayHint.textContent = state.isSolved ? "しはらい完了" : "タップでおさいふにもどす";
+    }
+
+    if (state.checkStatus === "correct") {
+      trayCard.classList.add("tray-correct");
+      trayBadge.hidden = false;
+      trayBadge.classList.add("is-correct");
+
+      if (state.changeAmount > 0) {
+        trayBadge.textContent = `せいかい！ おつり ${state.changeAmount}円 をうけとりました`;
+      } else {
+        trayBadge.textContent = "せいかい！（ぴったり）";
+      }
+    } else if (state.checkStatus === "over") {
+      trayCard.classList.add("tray-error");
+      trayBadge.hidden = false;
+      trayBadge.classList.add("is-error");
+      trayBadge.textContent = "おおすぎます（赤い硬貨をもどそう）";
+    } else if (state.checkStatus === "under") {
+      trayCard.classList.add("tray-error");
+      trayBadge.hidden = false;
+      trayBadge.classList.add("is-error");
+      trayBadge.textContent = "たりません";
+    }
+
+    // トレイ側の描画
+    trayArea.innerHTML = "";
+
+    if (isChangeReceived) {
+      // 2段表示：上段に「しはらったお金（薄く表示）」、下段に「うけとったおつり（くっきり表示）」
+      const splitWrap = document.createElement("div");
+      splitWrap.className = "change-split-wrap";
+
+      // 上段：支払った金額と硬貨を薄く残す
+      const paidBox = document.createElement("div");
+      paidBox.className = "paid-history-box";
+      paidBox.innerHTML = `
+        <div class="paid-history-header">
+          <span>しはらったお金</span>
+          <span>合計 ${state.paidAmount}円</span>
+        </div>
+      `;
+      const paidCoinsRow = document.createElement("div");
+      paidCoinsRow.className = "paid-history-coins";
+      state.trayCoins.forEach(coin => {
+        const faintCard = document.createElement("div");
+        faintCard.className = "coin-paid-faint";
+        faintCard.setAttribute("aria-label", `しはらった${coin.denom}円玉`);
+        faintCard.innerHTML = `${createCoinSvg(coin.denom, 0.72)}<span class="coin-label">${coin.denom}円</span>`;
+        paidCoinsRow.appendChild(faintCard);
+      });
+      paidBox.appendChild(paidCoinsRow);
+      splitWrap.appendChild(paidBox);
+
+      // 下段：受け取ったおつりの硬貨をはっきり表示
+      const changeBox = document.createElement("div");
+      changeBox.className = "change-receive-box";
+      changeBox.innerHTML = `
+        <div class="change-receive-header">
+          <span>うけとったおつり</span>
+          <span>${state.changeAmount}円</span>
+        </div>
+      `;
+      const changeCoinsRow = document.createElement("div");
+      changeCoinsRow.className = "change-receive-coins";
+      state.changeCoins.forEach((denom, idx) => {
+        const card = document.createElement("div");
+        card.className = "coin-change-card coin-change-anim";
+        card.style.animationDelay = `${idx * 45}ms`;
+        card.setAttribute("aria-label", `おつりの${denom}円玉`);
+        card.innerHTML = `<span class="coin-tag-change">おつり</span>${createCoinSvg(denom, 0.88)}<span class="coin-label">${denom}円</span>`;
+        changeCoinsRow.appendChild(card);
+      });
+      changeBox.appendChild(changeCoinsRow);
+      splitWrap.appendChild(changeBox);
+
+      trayArea.appendChild(splitWrap);
+    } else {
+      const hasActualCoins = state.trayCoins.length > 0;
+      const hasMissingHints = state.checkStatus === "under" && state.missingDenoms.length > 0;
+
+      if (!hasActualCoins && !hasMissingHints) {
+        const empty = document.createElement("div");
+        empty.className = "empty-placeholder";
+        empty.textContent = "おさいふの硬貨をタップしてここに出します";
+        trayArea.appendChild(empty);
+      } else {
+        state.trayCoins.forEach(coin => {
+          const isRedMarked = (state.checkStatus === "over" || state.checkStatus === "under")
+            && state.excessCoinIds.has(coin.id);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = isRedMarked ? "coin-btn in-tray coin-excess" : "coin-btn in-tray";
+          btn.disabled = state.isSolved;
+          btn.setAttribute("aria-label", isRedMarked
+            ? `トレイの${coin.denom}円玉（${state.excessTagLabel}）。タップしておさいふにもどす`
+            : `トレイの${coin.denom}円玉。タップしておさいふにもどす`);
+
+          const tagHtml = isRedMarked ? `<span class="coin-tag-excess">${state.excessTagLabel}</span>` : "";
+          btn.innerHTML = `${tagHtml}${createCoinSvg(coin.denom, 0.92)}<span class="coin-label">${coin.denom}円</span>`;
+          btn.addEventListener("click", () => moveCoinToWallet(coin.id));
+          trayArea.appendChild(btn);
+        });
+
+        if (hasMissingHints) {
+          state.missingDenoms.forEach(denom => {
+            const ghost = document.createElement("div");
+            ghost.className = "coin-ghost";
+            ghost.setAttribute("aria-label", `不足している${denom}円玉の目安`);
+            ghost.innerHTML = `<span class="coin-tag-missing">たりない</span>${createCoinSvg(denom, 0.92)}<span class="coin-label">${denom}円</span>`;
+            trayArea.appendChild(ghost);
+          });
+        }
+      }
+    }
+
+    // おさいふの中の硬貨を種類別レーン（500円・100円・50円・10円・5円・1円）で整列配置
+    walletArea.innerHTML = "";
+    if (state.walletCoins.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-placeholder";
+      empty.textContent = "おさいふの硬貨はすべてトレイに出ています";
+      walletArea.appendChild(empty);
+    } else {
+      COIN_DENOMS.forEach(denom => {
+        const coinsOfDenom = state.walletCoins.filter(c => c.denom === denom);
+        if (coinsOfDenom.length === 0) return;
+
+        const lane = document.createElement("div");
+        lane.className = "coin-lane";
+
+        const laneBadge = document.createElement("div");
+        laneBadge.className = "lane-label-badge";
+        laneBadge.textContent = `${denom}円`;
+        lane.appendChild(laneBadge);
+
+        const row = document.createElement("div");
+        row.className = "lane-coins-row";
+
+        coinsOfDenom.forEach((coin, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const needsGap = (idx + 1) % 5 === 0 && (idx + 1) < coinsOfDenom.length;
+          btn.className = needsGap ? "coin-btn group-gap-after" : "coin-btn";
+          btn.disabled = state.isSolved;
+          btn.setAttribute("aria-label", `おさいふの${coin.denom}円玉。タップしてトレイに出す`);
+          btn.innerHTML = `${createCoinSvg(coin.denom, 0.88)}<span class="coin-label">${coin.denom}円</span>`;
+          btn.addEventListener("click", () => moveCoinToTray(coin.id));
+          row.appendChild(btn);
+        });
+
+        lane.appendChild(row);
+        walletArea.appendChild(lane);
+      });
+    }
+  }
+
+  function moveCoinToTray(coinId) {
+    if (state.isSolved) return;
+    const idx = state.walletCoins.findIndex(c => c.id === coinId);
+    if (idx === -1) return;
+    const [coin] = state.walletCoins.splice(idx, 1);
+    state.trayCoins.push(coin);
+    clearCheckState();
+    renderCoins();
+  }
+
+  function moveCoinToWallet(coinId) {
+    if (state.isSolved) return;
+    const idx = state.trayCoins.findIndex(c => c.id === coinId);
+    if (idx === -1) return;
+    const [coin] = state.trayCoins.splice(idx, 1);
+    state.walletCoins.push(coin);
+    state.walletCoins.sort((a, b) => b.denom - a.denom);
+    clearCheckState();
+    renderCoins();
+  }
+
+  function resetCurrentCoins() {
+    if (state.isSolved || !state.currentProblem) return;
+    if (state.trayCoins.length > 0) {
+      state.currentMistakes += 1;
+    }
+    state.trayCoins = [];
+    state.walletCoins = state.currentProblem.wallet.map(c => ({ id: c.id, denom: c.denom }));
+    clearCheckState();
+    document.getElementById("sr-feedback-live").textContent = "硬貨をおさいふにもどしました。";
+    renderCoins();
+  }
+
+  function updateAdaptiveLevelAfterProblem(mistakes) {
+    if (state.difficulty !== "adaptive") return;
+
+    if (mistakes === 0) {
+      state.consecutiveClean += 1;
+      if (state.consecutiveClean >= 2 && state.adaptiveLevel < 5) {
+        state.adaptiveLevel += 1;
+        state.consecutiveClean = 0;
+      }
+    } else {
+      state.consecutiveClean = 0;
+      if (mistakes >= 2 && state.adaptiveLevel > 1) {
+        state.adaptiveLevel -= 1;
+      }
+    }
+  }
+
+  function handlePrimaryAction() {
+    if (state.isBusy || !state.currentProblem) return;
+
+    if (state.isSolved) {
+      state.isBusy = true;
+      clearCheckState();
+      const nextIdx = state.currentIndex + 1;
+      if (nextIdx >= state.questionCount) {
+        showCompleteScreen();
+      } else {
+        state.currentIndex = nextIdx;
+        loadProblem(nextIdx);
+      }
+      state.isBusy = false;
+      return;
+    }
+
+    state.isBusy = true;
+    const srLive = document.getElementById("sr-feedback-live");
+    const target = state.currentProblem.target;
+    const payRule = state.currentProblem.payRule;
+
+    const evalRes = evaluatePayment(state.trayCoins, state.walletCoins, target, payRule);
+
+    if (evalRes.status === "correct") {
+      state.isSolved = true;
+      state.checkStatus = "correct";
+      state.paidAmount = evalRes.paidAmount;
+      state.changeAmount = evalRes.changeAmount;
+      state.changeCoins = evalRes.changeAmount > 0 ? decomposeChangeToCoins(evalRes.changeAmount) : [];
+      state.excessCoinIds = new Set();
+      state.missingDenoms = [];
+
+      const firstTry = state.currentMistakes === 0;
+      state.results.push({
+        target: target,
+        firstTry: firstTry,
+        paidAmount: evalRes.paidAmount,
+        changeAmount: evalRes.changeAmount
+      });
+      updateAdaptiveLevelAfterProblem(state.currentMistakes);
+
+      if (evalRes.changeAmount > 0) {
+        const changeBreakdownText = state.changeCoins.map(d => `${d}円`).join("と");
+        srLive.textContent = `せいかいです。${evalRes.paidAmount}円を支払い、おつり${evalRes.changeAmount}円（${changeBreakdownText}）を受け取りました。`;
+      } else {
+        srLive.textContent = `せいかいです。ぴったり${target}円になりました。`;
+      }
+      updateActionButtons();
+      renderCoins();
+    } else if (evalRes.status === "over") {
+      state.currentMistakes += 1;
+      state.checkStatus = "over";
+      state.excessTagLabel = evalRes.excessTag;
+      state.excessCoinIds = evalRes.excessIds;
+      state.missingDenoms = [];
+
+      srLive.textContent = "おおすぎます。赤く囲まれた硬貨をおさいふにもどしてください。";
+      renderCoins();
+    } else {
+      state.currentMistakes += 1;
+      state.checkStatus = "under";
+      state.excessTagLabel = evalRes.excessTag;
+      state.excessCoinIds = evalRes.excessIds;
+      state.missingDenoms = evalRes.missingDenoms;
+
+      srLive.textContent = "たりません。";
+      renderCoins();
+    }
+
+    state.isBusy = false;
+  }
+
+  document.getElementById("btn-start-session").addEventListener("click", startSession);
+  document.getElementById("btn-reset-coins").addEventListener("click", resetCurrentCoins);
+  document.getElementById("btn-primary-action").addEventListener("click", handlePrimaryAction);
+
+  document.getElementById("btn-quit-session").addEventListener("click", () => {
+    clearCheckState();
+    showScreen("screen-setup");
+  });
+
+  function showCompleteScreen() {
+    const firstTryCount = state.results.filter(r => r.firstTry).length;
+    document.getElementById("final-score-text").textContent =
+      `${state.questionCount}問中 ${firstTryCount}問（1回目でせいかい）`;
+
+    const levelNote = document.getElementById("final-level-note");
+    if (state.difficulty === "adaptive") {
+      levelNote.textContent = `到達ステップ：${LEVEL_NAMES[state.adaptiveLevel]}`;
+    } else {
+      levelNote.textContent = "";
+    }
+
+    const listEl = document.getElementById("summary-list");
+    listEl.innerHTML = "";
+    state.results.forEach((res, i) => {
+      const changeNote = res.changeAmount > 0 ? `（${res.paidAmount}円払い・おつり ${res.changeAmount}円）` : "";
+      const row = document.createElement("div");
+      row.className = "summary-item";
+      row.innerHTML = `
+        <span><strong>第${i + 1}問</strong>：${res.target}円をしはらう${changeNote}</span>
+        <span class="badge" style="${res.firstTry ? 'background:#ecfdf5; border-color:#059669; color:#065f46;' : ''}">
+          ${res.firstTry ? "1回目でせいかい" : "やり直してせいかい"}
+        </span>
+      `;
+      listEl.appendChild(row);
+    });
+
+    showScreen("screen-complete");
+  }
+
+  document.getElementById("btn-restart-same").addEventListener("click", startSession);
+  document.getElementById("btn-back-setup").addEventListener("click", () => showScreen("screen-setup"));
+
+  /* ==========================================================================
+     自作問題の登録・CSV入出力（メモリ内管理・検証つき）
+     ========================================================================== */
+  function showAuthorMessage(elementId, text, isError) {
+    const box = document.getElementById(elementId);
+    box.className = "message-box " + (isError ? "error" : "success");
+    box.textContent = text;
+  }
+
+  function updateCustomCountDisplay() {
+    document.getElementById("custom-count-display").textContent = String(state.customProblems.length);
+  }
+
+  function renderCustomProblemsList() {
+    const container = document.getElementById("custom-problems-list");
+    if (state.customProblems.length === 0) {
+      container.innerHTML = `<p style="color:var(--text-muted); margin:0;">現在登録されている自作問題はありません。</p>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    state.customProblems.forEach((p, idx) => {
+      const coinSummary = COIN_DENOMS
+        .filter(d => p.counts[d] > 0)
+        .map(d => `${d}円×${p.counts[d]}枚`)
+        .join("、");
+
+      const item = document.createElement("div");
+      item.className = "custom-list-item";
+
+      const info = document.createElement("div");
+      info.textContent = `${idx + 1}. [${DIFF_LABELS[p.difficulty]}] しはらう金額 ${p.target}円（おさいふ：${coinSummary}）`;
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn-nav";
+      delBtn.textContent = "削除";
+      delBtn.addEventListener("click", () => {
+        state.customProblems.splice(idx, 1);
+        updateCustomCountDisplay();
+        renderCustomProblemsList();
+      });
+
+      item.appendChild(info);
+      item.appendChild(delBtn);
+      container.appendChild(item);
+    });
+  }
+
+  document.getElementById("btn-add-problem").addEventListener("click", () => {
+    const diff = document.getElementById("inp-diff").value;
+    const targetVal = parseInt(document.getElementById("inp-target").value, 10);
+
+    if (!Number.isInteger(targetVal) || targetVal < 1 || targetVal > 9999) {
+      showAuthorMessage("author-feedback", "目標金額は1〜9999の整数で入力してください。", true);
+      return;
+    }
+
+    const counts = {};
+    let totalCoins = 0;
+    let totalAmount = 0;
+    for (const d of COIN_DENOMS) {
+      const c = parseInt(document.getElementById(`cnt-${d}`).value, 10) || 0;
+      if (c < 0 || c > 10) {
+        showAuthorMessage("author-feedback", `${d}円玉の枚数は0〜10枚にしてください。`, true);
+        return;
+      }
+      counts[d] = c;
+      totalCoins += c;
+      totalAmount += d * c;
+    }
+
+    if (totalCoins < 1 || totalCoins > 20) {
+      showAuthorMessage("author-feedback", "おさいふの硬貨の合計枚数は1〜20枚にしてください。", true);
+      return;
+    }
+
+    const wallet = buildWalletFromCounts(counts);
+    const denomsList = wallet.map(w => w.denom);
+    if (totalAmount < targetVal || !canPayExact(denomsList, targetVal)) {
+      showAuthorMessage("author-feedback", "おさいふの中の硬貨だけでは、目標金額をぴったり支払うことができません。硬貨の枚数を調整してください。", true);
+      return;
+    }
+
+    if (state.customProblems.length >= 100) {
+      showAuthorMessage("author-feedback", "登録できる問題は最大100件までです。", true);
+      return;
+    }
+
+    state.customProblems.push({
+      difficulty: diff,
+      target: targetVal,
+      counts: counts
+    });
+
+    updateCustomCountDisplay();
+    renderCustomProblemsList();
+    showAuthorMessage("author-feedback", `問題（${targetVal}円）を追加しました。`, false);
+  });
+
+  document.getElementById("btn-clear-custom").addEventListener("click", () => {
+    if (state.customProblems.length === 0) return;
+    openConfirmModal("登録した自作問題をすべて消去しますか？", () => {
+      state.customProblems = [];
+      updateCustomCountDisplay();
+      renderCustomProblemsList();
+      showAuthorMessage("author-feedback", "登録済みの自作問題をすべて消去しました。", false);
+    });
+  });
+
+  /* CSV読み込み（端末内ファイルのみ、UTF-8/Shift_JIS検証） */
+  document.getElementById("inp-csv-file").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      showAuthorMessage("csv-feedback", "ファイルサイズが大きすぎます（1MB以下のCSVを選択してください）。", true);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const buffer = evt.target.result;
+        let text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+        if (text.includes("\uFFFD")) {
+          text = new TextDecoder("shift_jis", { fatal: false }).decode(buffer);
+        }
+
+        const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+          .map(l => l.trim())
+          .filter(l => l.length > 0);
+
+        if (lines.length === 0) {
+          showAuthorMessage("csv-feedback", "CSVファイルにデータが含まれていません。", true);
+          return;
+        }
+
+        const parsedProblems = [];
+        const startIdx = lines[0].toLowerCase().startsWith("difficulty") ? 1 : 0;
+
+        if (lines.length - startIdx > 100) {
+          showAuthorMessage("csv-feedback", "読み込める問題数は最大100件までです。", true);
+          return;
+        }
+
+        for (let i = startIdx; i < lines.length; i++) {
+          const lineNum = i + 1;
+          const cols = lines[i].split(",").map(s => s.trim());
+          if (cols.length !== 8) {
+            showAuthorMessage("csv-feedback", `${lineNum}行目：列数が8列ではありません（difficulty,target,c500,c100,c50,c10,c5,c1）。`, true);
+            return;
+          }
+
+          const [diff, targetStr, ...coinStrs] = cols;
+          if (!["easy", "normal", "hard"].includes(diff)) {
+            showAuthorMessage("csv-feedback", `${lineNum}行目：difficultyは easy / normal / hard のいずれかにしてください。`, true);
+            return;
+          }
+
+          const target = parseInt(targetStr, 10);
+          if (!Number.isInteger(target) || target < 1 || target > 9999) {
+            showAuthorMessage("csv-feedback", `${lineNum}行目：目標金額は1〜9999の整数にしてください。`, true);
+            return;
+          }
+
+          const counts = {};
+          let totalCoins = 0;
+          for (let j = 0; j < COIN_DENOMS.length; j++) {
+            const c = parseInt(coinStrs[j], 10);
+            if (!Number.isInteger(c) || c < 0 || c > 10) {
+              showAuthorMessage("csv-feedback", `${lineNum}行目：硬貨の枚数は0〜10の整数にしてください。`, true);
+              return;
+            }
+            counts[COIN_DENOMS[j]] = c;
+            totalCoins += c;
+          }
+
+          if (totalCoins < 1 || totalCoins > 20) {
+            showAuthorMessage("csv-feedback", `${lineNum}行目：硬貨の合計枚数は1〜20枚にしてください。`, true);
+            return;
+          }
+
+          const denomsList = buildWalletFromCounts(counts).map(w => w.denom);
+          if (!canPayExact(denomsList, target)) {
+            showAuthorMessage("csv-feedback", `${lineNum}行目：指定された硬貨では目標金額（${target}円）をぴったり支払えません。`, true);
+            return;
+          }
+
+          parsedProblems.push({
+            difficulty: diff,
+            target: target,
+            counts: counts
+          });
+        }
+
+        if (parsedProblems.length === 0) {
+          showAuthorMessage("csv-feedback", "有効な問題行が見つかりませんでした。", true);
+          return;
+        }
+
+        state.customProblems = parsedProblems;
+        updateCustomCountDisplay();
+        renderCustomProblemsList();
+        showAuthorMessage("csv-feedback", `CSVから ${parsedProblems.length} 件の問題を読み込みました。`, false);
+      } catch (err) {
+        showAuthorMessage("csv-feedback", "CSVの読み込み中にエラーが発生しました。形式を確認してください。", true);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  /* CSV書き出し（教材設定のみ、回答・履歴は含めない） */
+  document.getElementById("btn-export-csv").addEventListener("click", () => {
+    const header = "difficulty,target,c500,c100,c50,c10,c5,c1";
+    const source = state.customProblems.length > 0
+      ? state.customProblems
+      : [
+          { difficulty: "easy", target: 30, counts: { 500:0, 100:0, 50:0, 10:4, 5:0, 1:0 } },
+          { difficulty: "normal", target: 100, counts: { 500:0, 100:0, 50:2, 10:3, 5:0, 1:0 } },
+          { difficulty: "hard", target: 168, counts: { 500:0, 100:1, 50:1, 10:2, 5:1, 1:4 } }
+        ];
+
+    const rows = source.map(p => [
+      p.difficulty,
+      p.target,
+      p.counts[500] || 0,
+      p.counts[100] || 0,
+      p.counts[50] || 0,
+      p.counts[10] || 0,
+      p.counts[5] || 0,
+      p.counts[1] || 0
+    ].join(","));
+
+    const csvContent = "\uFEFF" + [header, ...rows].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "coin_learning_materials.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showAuthorMessage(
+      "csv-feedback",
+      state.customProblems.length > 0
+        ? "登録済みの問題データをCSVで書き出しました。"
+        : "見本用の問題データ（3問）をCSVで書き出しました。",
+      false
+    );
+  });
+
+  /* ==========================================================================
+     A4印刷ワークシート生成（個人情報欄なし・白背景平面レイアウト）
+     ========================================================================== */
+  document.getElementById("btn-print-worksheet").addEventListener("click", () => {
+    const sheet = document.getElementById("print-sheet");
+    const diffLabel = DIFF_LABELS[state.difficulty];
+    const ruleLabel = PAY_RULE_LABELS[state.payRule];
+    const printProblems = [];
+
+    if (state.useCustom && state.customProblems.length > 0) {
+      state.customProblems.slice(0, 6).forEach(p => {
+        printProblems.push({
+          target: p.target,
+          wallet: buildWalletFromCounts(p.counts)
+        });
+      });
+    } else {
+      const baseLvl = getInitialLevelForDifficulty(state.difficulty);
+      const sigs = [];
+      for (let i = 0; i < 6; i++) {
+        const p = generateProblemByLevel(baseLvl, state.payRule, sigs);
+        if (p.signature) sigs.push(p.signature);
+        printProblems.push(p);
+      }
+    }
+
+    let html = `
+      <div class="print-header">
+        <h1>硬貨の学習ワークシート（${ruleLabel}・${diffLabel}）</h1>
+        <span>全 ${printProblems.length} 問</span>
+      </div>
+      <p style="margin:0 0 12px 0; font-size:10.5pt;">
+        おさいふの中の硬貨から、指定された金額を支払うときに使う硬貨に <strong>○（まる）</strong> をつけましょう。
+      </p>
+    `;
+
+    printProblems.forEach((prob, idx) => {
+      const coinsHtml = prob.wallet.map(c => `
+        <div class="print-coin-box">
+          ${createCoinSvg(c.denom, 0.72)}
+          <span style="font-size:9pt; font-weight:700;">${c.denom}円</span>
+        </div>
+      `).join("");
+
+      html += `
+        <div class="print-problem">
+          <div class="print-problem-title">第${idx + 1}問：おさいふから <strong>${prob.target}円</strong> をしはらいましょう。</div>
+          <div class="print-coins-row">${coinsHtml}</div>
+          <div class="print-answer-box">
+            <span>出した硬貨の合計：［　　　　　　］円</span>
+            <span>おつり：［　　　　］円</span>
+          </div>
+        </div>
+      `;
+    });
+
+    sheet.innerHTML = html;
+    window.print();
+  });
+
+  // 初期表示反映
+  updateCustomCountDisplay();
+})();
+</script>
+</body>
+</html>
